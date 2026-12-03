@@ -7,10 +7,10 @@ import onnxruntime as ort
 from download_models import MODELS
 
 # Starting values for a classroom experiment. Validate with your own camera.
-LIVE_MIN = 0.85
-MATCH_MIN = 0.45
-NEW_MAX = 0.28
-MIN_LEAD = 0.07
+LIVE_MIN  = 0.85   # must be this "real" to continue
+MATCH_MIN = 0.45   # similarity needed to say "this is student X"
+NEW_MAX   = 0.28   # below this = stranger
+MIN_LEAD  = 0.07   # best match must beat 2nd best by this much
 
 class Scanner:
     def __init__(self):
