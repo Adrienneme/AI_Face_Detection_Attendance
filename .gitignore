@@ -1,0 +1,6 @@
+/__pycache__
+/.venv
+/models
+FaceDesk.xlsx
+FaceDesk.xlsx.lock
+FaceDesk.xlsx.session

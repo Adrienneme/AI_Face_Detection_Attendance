@@ -1,0 +1,5 @@
+# Tkinter ships with Python. On Linux install it separately (for example the python3-tkinter package).
+opencv-python>=4.10,<5
+numpy>=1.26,<3
+openpyxl>=3.1,<4
+onnxruntime>=1.18,<2
