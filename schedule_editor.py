@@ -6,7 +6,7 @@ import re
 from datetime import datetime
 import records
 
-def open_editor(root):
+def open_editor(root, changed=lambda: None):
     win = tk.Toplevel(root)
     win.title("Subjects")
     win.transient(root)
@@ -92,6 +92,7 @@ def open_editor(root):
             records.save_schedule(set(block[1].values()) if block else set(), title.get(),
                                   [d for d, f in days.items() if f.get()], first.get(), last.get(), file_path.get(), month.get())
             refresh()
+            changed()
         except (ValueError, OSError) as exc:
             messagebox.showerror("Subject schedule", str(exc), parent=win)
     def remove():
@@ -99,6 +100,7 @@ def open_editor(root):
         if block and messagebox.askyesno("Remove schedule", f"Remove the selected weekly schedule for {block[0]}? Attendance history stays available.", parent=win):
             records.delete_schedule(block[1].values())
             refresh()
+            changed()
     grid.bind("<<TreeviewSelect>>", pick)
     grid.bind("<Delete>", lambda e: remove())
     actions = ttk.Frame(body)

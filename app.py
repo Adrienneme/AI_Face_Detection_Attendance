@@ -77,6 +77,7 @@ class App:
                 menu.tk_popup(event.x_root, event.y_root)
         self.students.bind("<Button-3>", profile_menu)
         self.refresh()
+        self.sweep_ended()
         root.protocol("WM_DELETE_WINDOW", self.close)
 
     def style_banner(self, *_):
@@ -97,6 +98,16 @@ class App:
         view.configure(yscrollcommand=scroll.set)
         view.pack(fill="both", expand=True)
         return view
+
+    def sweep_ended(self):
+        """Every 30 s: mark Absent anyone unscanned in a class that has ended, so the Excel files get it."""
+        try:
+            if records.pending_absent(ended=True):
+                records.mark_absent(ended=True)
+                self.load_lists()
+        except OSError as error:
+            self.status.set(str(error))
+        self.root.after(30000, self.sweep_ended)
 
     def refresh(self):
         self.users = records.profiles()
@@ -216,7 +227,7 @@ class App:
         if self.pending is not None:
             return
         self.stop()
-        open_editor(self.root)
+        open_editor(self.root, self.refresh)
         self.refresh()
 
     def add_student(self):

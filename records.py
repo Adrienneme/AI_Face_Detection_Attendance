@@ -206,8 +206,7 @@ def enrollment_choices(now=None):
 
 def subject_names():
     with workbook() as book:
-        names = {row[0] for row in list(book["SubjectSheets"].values)[1:]}
-        names.update(r[1] for r in meetings(book))
+        names = {r[1] for r in meetings(book)}  # only scheduled subjects; history stays in the workbook
         return sorted(names, key=str.casefold)
 
 def subject_view(title):
@@ -268,24 +267,27 @@ def visit(book, user_id, kind, section, now=None):
         return "Student is not on the active class list."
     return "No class scheduled right now."
 
-def unscanned(book, now):
-    """(slot, class, section, start, user_id) for enrolled students of running classes with no scan today."""
+def unscanned(book, now, ended=False):
+    """(slot, class, section, start, user_id) for enrolled students of running (or, if ended, finished) classes with no scan today."""
     day, clock_now = DAYS[now.weekday()], now.strftime("%H:%M")
     scanned = {(r[1], r[7]) for r in book["ScanLog"].iter_rows(min_row=2, max_col=8, values_only=True)
                if isinstance(r[2], datetime) and r[2].date() == now.date()}
-    running = {m[0]: m for m in meetings(book) if m[3] == day and m[4] <= clock_now < m[5]}
+    running = {m[0]: m for m in meetings(book) if m[3] == day
+               and (m[5] <= clock_now if ended else m[4] <= clock_now < m[5])}
+    def joined_in_time(slot, since):  # students enrolled after the class ended are not absent
+        return not ended or not isinstance(since, datetime) or since.strftime("%H:%M") < running[slot][5] or since.date() < now.date()
     return [(slot, running[slot][1], running[slot][2], running[slot][4], uid)
-            for slot, uid, *_ in list(book["ClassRoster"].values)[1:]
-            if slot in running and (uid, slot) not in scanned]
+            for slot, uid, *since in list(book["ClassRoster"].values)[1:]
+            if slot in running and (uid, slot) not in scanned and joined_in_time(slot, since[0] if since else None)]
 
-def pending_absent(now=None):
+def pending_absent(now=None, ended=False):
     with workbook() as book:
-        return len(unscanned(book, now or datetime.now()))
+        return len(unscanned(book, now or datetime.now(), ended))
 
-def mark_absent(now=None):
+def mark_absent(now=None, ended=False):
     now = now or datetime.now()
     with workbook(True) as book:
-        for slot, name, group, start, uid in unscanned(book, now):
+        for slot, name, group, start, uid in unscanned(book, now, ended):
             destination = file_row(book, name)
             if not destination or not destination[2].value:
                 continue  # shortcut: no attendance file chosen for this subject, skipped like scans are
